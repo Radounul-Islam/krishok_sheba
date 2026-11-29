@@ -23,7 +23,9 @@ from app.schemas import (
     TokenRead,
 )
 from app.security import create_access_token, hash_password, verify_password
+from app.services.calendar import get_crop_calendar, list_calendar_crops
 from app.services.market import fetch_market_analytics, get_all_commodities
+from app.services.news import fetch_news
 from app.services.pathology import classify_crop_disease
 from app.services.weather import fetch_weather_advisory, get_all_districts
 
@@ -255,4 +257,67 @@ def market_insight(
     result = fetch_market_analytics(crop=crop, location=target_location, language=language)
     _log_query(db, farmer, "market", {"crop": crop, "location": target_location}, result)
     return result
+
+
+@app.get("/api/v1/calendar/crops")
+def calendar_crops() -> list[dict]:
+    """Returns all crops available in the planting calendar."""
+    return list_calendar_crops()
+
+
+@app.get("/api/v1/calendar")
+def crop_calendar(
+    crop: str = "rice_boro",
+    language: str = "en",
+) -> dict:
+    """Returns season-based planting, growth, and harvest calendar for the given crop."""
+    if language not in {"bn", "en"}:
+        raise HTTPException(status_code=422, detail="Language must be 'bn' or 'en'.")
+    return get_crop_calendar(crop=crop, language=language)
+
+
+@app.get("/api/v1/heatmap")
+def disease_heatmap(db: Session = Depends(get_db)) -> list[dict]:
+    """
+    Returns per-district disease diagnosis counts aggregated from QueryLog.
+    Only aggregate counts are returned — no personal data is exposed.
+    """
+    from sqlalchemy import func as sa_func, cast, String
+    from app.services.weather import BANGLADESH_DISTRICTS
+
+    # Aggregate district counts from QueryLog request_data->>'district'
+    district_col = cast(QueryLog.request_data["district"], String)
+    stmt = (
+        select(district_col.label("district"), sa_func.count(QueryLog.id).label("cnt"))
+        .where(QueryLog.query_type == "diagnosis")
+        .group_by(district_col)
+    )
+    rows = db.execute(stmt).fetchall()
+    count_map: dict[str, int] = {r[0]: r[1] for r in rows if r[0]}
+
+    # Build result for every known district; use 0 if no data
+    result = []
+    for dist_id, info in BANGLADESH_DISTRICTS.items():
+        result.append({
+            "district_id": dist_id,
+            "name_en": dist_id,
+            "name_bn": info["name_bn"],
+            "lat": info["lat"],
+            "lon": info["lon"],
+            "count": count_map.get(dist_id, 0),
+        })
+    return result
+
+
+
+@app.get("/api/v1/news")
+def farming_news(
+    language: str = "en",
+    db: Session = Depends(get_db),
+    farmer: Farmer | None = Depends(get_optional_farmer),
+) -> dict:
+    """Returns latest farming news items and government scheme cards."""
+    if language not in {"bn", "en"}:
+        raise HTTPException(status_code=422, detail="Language must be 'bn' or 'en'.")
+    return fetch_news(language=language)
 
