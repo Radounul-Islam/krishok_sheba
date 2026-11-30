@@ -8,9 +8,11 @@ import {
   History,
   LayoutDashboard,
   LogOut,
+  Map,
   MapPin,
   Menu,
   Mic,
+  Newspaper,
   Plus,
   ScanLine,
   Search,
@@ -45,9 +47,12 @@ import {
 import { StatCard } from "./components/dashboard/StatCard";
 import { sampleHistory, demoMarket } from "./data/dashboardSamples";
 import { AuthModal } from "./features/auth/AuthModal";
+import { CropCalendarCard } from "./features/calendar/CropCalendarCard";
 import { DiagnosisPanel } from "./features/diagnosis/DiagnosisPanel";
+import { DistrictHeatmapCard } from "./features/heatmap/DistrictHeatmapCard";
 import { HistoryCard } from "./features/history/HistoryCard";
 import { MarketCard } from "./features/market/MarketCard";
+import { NewsFeedCard } from "./features/news/NewsFeedCard";
 import { WeatherCard } from "./features/weather/WeatherCard";
 import { copy } from "./i18n/copy";
 import { speak, type RecognitionWindow } from "./lib/speech";
@@ -88,6 +93,9 @@ export default function App() {
     { icon: CloudSun, label: t.weather, id: "weather" },
     { icon: TrendingUp, label: t.market, id: "market" },
     { icon: History, label: t.history, id: "history" },
+    { icon: CalendarDays, label: t.calendar, id: "calendar" },
+    { icon: Map, label: t.heatmap, id: "heatmap" },
+    { icon: Newspaper, label: t.news, id: "news" },
   ];
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -730,6 +738,17 @@ export default function App() {
               <Mic size={17} />
             </button>
           </div>
+        </section>
+
+        {/* ── Crop Calendar ───────────────────────────────────────── */}
+        <section className="mt-5">
+          <CropCalendarCard language={language} text={t} />
+        </section>
+
+        {/* ── Disease Heatmap + News Feed ─────────────────────────── */}
+        <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.1fr]">
+          <DistrictHeatmapCard language={language} text={t} />
+          <NewsFeedCard language={language} text={t} />
         </section>
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
           <span>

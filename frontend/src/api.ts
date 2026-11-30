@@ -234,3 +234,79 @@ export function fetchMarket(
   }
   return request<Market>(`/market?${query}`);
 }
+
+// ---------------------------------------------------------------------------
+// Crop Calendar
+// ---------------------------------------------------------------------------
+
+export type CalendarMonth = {
+  month: number;
+  label: string;
+  activity: "sow" | "grow" | "harvest" | "idle";
+};
+
+export type CalendarEntry = {
+  crop_id: string;
+  name: string;
+  name_en: string;
+  name_bn: string;
+  months: CalendarMonth[];
+  care_reminders: string[];
+};
+
+export type CalendarCrop = {
+  id: string;
+  name_en: string;
+  name_bn: string;
+};
+
+export function fetchCalendar(crop: string, language: "bn" | "en" = "en") {
+  const query = new URLSearchParams({ crop, language });
+  return request<CalendarEntry>(`/calendar?${query}`);
+}
+
+export function fetchCalendarCrops() {
+  return request<CalendarCrop[]>("/calendar/crops");
+}
+
+// ---------------------------------------------------------------------------
+// Disease Heatmap
+// ---------------------------------------------------------------------------
+
+export type HeatmapEntry = {
+  district_id: string;
+  name_en: string;
+  name_bn: string;
+  lat: number;
+  lon: number;
+  count: number;
+};
+
+export function fetchHeatmap() {
+  return request<HeatmapEntry[]>("/heatmap");
+}
+
+// ---------------------------------------------------------------------------
+// Farming News
+// ---------------------------------------------------------------------------
+
+export type NewsItem = {
+  id: string;
+  type: "news" | "scheme";
+  title: string;
+  summary: string;
+  source: string;
+  url: string;
+  published_at: string;
+  tag: string;
+};
+
+export type NewsFeed = {
+  schemes: NewsItem[];
+  items: NewsItem[];
+  updated_at: string;
+};
+
+export function fetchNews(language: "bn" | "en" = "en") {
+  return request<NewsFeed>(`/news?language=${language}`);
+}
